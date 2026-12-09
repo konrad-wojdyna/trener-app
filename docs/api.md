@@ -1,8 +1,8 @@
 # Kontrakt API
 
-- **Wersja:** 0.2 (szkic)
-- **Data:** 2026-11-12
-- **Powiązane:** [wymagania](wymagania.md) (v0.3), [model domeny](model-domeny.md) (v0.2), [ADR-0003](adr/0003-uwierzytelnianie-klienta-mobilnego.md)
+- **Wersja:** 0.3 (szkic)
+- **Data:** 2026-12-09
+- **Powiązane:** [wymagania](wymagania.md) (v1.0), [model domeny](model-domeny.md) (v1.0), [ADR-0003](adr/0003-uwierzytelnianie-klienta-mobilnego.md)
 
 Dokument opisuje API REST, z którego korzysta aplikacja mobilna. Składa się z dwóch części:
 
@@ -170,7 +170,7 @@ Wszystkie endpointy poza `/api/auth/*` mogą zwrócić także 401 (sekcja 3); ta
 - Limit prób (N-05) liczony jest na adres e-mail, także nieistniejący. Ten sam limit obowiązuje `forgot-password`.
 - Tokeny z linków w mailach są przesyłane w treści żądania, nigdy w adresie (N-06). Link z maila prowadzi na stronę web z formularzem, a token jest we fragmencie adresu (`#token=…`), więc nie trafia do logów serwera.
 - `reset-password` i `accept-invitation` nie logują użytkownika. Po ustawieniu hasła użytkownik loguje się przez `login`.
-- Czas życia, rotację i unieważnianie tokenów opisuje osobny ADR.
+- Czas życia, rotację i unieważnianie tokenów opisuje [ADR-0004](adr/0004-refresh-tokeny.md).
 
 ### 8.2 Lista podopiecznych (ekran 2; W-04)
 
@@ -179,7 +179,7 @@ Wszystkie endpointy poza `/api/auth/*` mogą zwrócić także 401 (sekcja 3); ta
 | `GET` | `/api/clients` | Lista podopiecznych z aktywnym kontem. Filtry: `archived` (domyślnie `false`), `needsAttention`; `q` (imię, nazwisko, e-mail). Sortowanie: `name` (imię, nazwisko; domyślnie rosnąco) | 200 | 400, 403 | trener |
 | `GET` | `/api/clients/counts` | Liczba podopiecznych aktywnych, wymagających uwagi i zarchiwizowanych | 200 | 403 | trener |
 
-- `status` (`ON_PLAN`, `NO_RECENT_WORKOUT`, `PLAN_ENDING`, `NO_PLAN`) i `needsAttention` wylicza serwer. `PLAN_ENDING` obejmuje także plan po planowanej dacie końca (R-17).
+- `status` (`ON_PLAN`, `NO_RECENT_WORKOUT`, `PLAN_ENDING`, `NO_PLAN`) i `needsAttention` wylicza serwer. Podopieczny ma zawsze jeden `status`, wybrany według pierwszeństwa z W-04. `PLAN_ENDING` obejmuje także plan po planowanej dacie końca (R-17).
 - Zaproszeni bez konta nie są na liście ani w liczbach (sekcja 8.6, `GET /api/invitations`).
 
 ### 8.3 Profil podopiecznego (ekran 3; W-05, W-07, N-08)
@@ -187,7 +187,7 @@ Wszystkie endpointy poza `/api/auth/*` mogą zwrócić także 401 (sekcja 3); ta
 | Metoda | Adres | Cel | Sukces | Błędy | Dostęp |
 |---|---|---|---|---|---|
 | `GET` | `/api/clients/{id}` | Dane profilu i notatka trenera | 200 | 403, 404 | trener |
-| `GET` | `/api/clients/{id}/summary` | Postęp aktywnego planu, waga i obwód pasa (ostatni pomiar i zmiana od pierwszego), frekwencja z 4 tygodni | 200 | 403, 404 | trener |
+| `GET` | `/api/clients/{id}/summary` | Postęp aktywnego planu, waga i obwód pasa (ostatni pomiar i zmiana od pierwszego), frekwencja z 28 dni | 200 | 403, 404 | trener |
 | `GET` | `/api/clients/{id}/workouts` | Historia treningów, stronicowana. Sortowanie: `startedAt` (domyślnie malejąco) | 200 | 400, 403, 404 | trener |
 | `GET` | `/api/workouts/{id}` | Szczegóły treningu: serie (cel i wynik), uwagi podopiecznego | 200 | 403, 404 | trener |
 | `PUT` | `/api/clients/{id}/note` | Notatka trenera (do 2000 znaków; pusta usuwa notatkę) | 200 | 400, 403, 404 | trener |
@@ -195,7 +195,7 @@ Wszystkie endpointy poza `/api/auth/*` mogą zwrócić także 401 (sekcja 3); ta
 | `POST` | `/api/clients/{id}/unarchive` | Przywrócenie z archiwum | 204 | 403, 404 | trener |
 | `DELETE` | `/api/clients/{id}` | Trwałe usunięcie podopiecznego, jego konta i wszystkich danych | 204 | 403, 404, 409 (aktywny, niezarchiwizowany) | trener |
 
-- `summary`: brak danych (planu, pomiarów, treningów) to stan normalny, a odpowiednie pola mają wartość `null`.
+- `summary`: brak danych (planu, pomiarów, treningów) to stan normalny, a odpowiednie pola mają wartość `null`. Frekwencja ma wartość `null` także wtedy, gdy aktywny plan trwa krócej niż 7 dni (wymagania, słownik).
 - `archive` i `unarchive` są idempotentne: ponowne wywołanie dla podopiecznego w docelowym stanie zwraca 204.
 - `DELETE` jest dozwolony dla podopiecznego zarchiwizowanego albo zaproszonego, który nie aktywował konta (R-18).
 - API nie przewiduje edycji danych podopiecznego.
@@ -311,3 +311,4 @@ Wszystkie endpointy poza `/api/auth/*` mogą zwrócić także 401 (sekcja 3); ta
 |---|---|---|
 | 0.1 | 2026-11-11 | Zasady ogólne: adresy, dostęp, błędy, listy, zgodność wsteczna, daty |
 | 0.2 | 2026-11-12 | Tabela endpointów dla ekranów 1–9 (sekcja 8). Zasady ogólne: identyfikatory UUIDv7, wybór metody `PUT` / `POST`, `PUT` tworzący zasób (201), idempotentny zapis z identyfikatorem klienta, wartości wyliczane i czynności w adresach, `/api/me/…` tylko dla podopiecznego, brak blokowania optymistycznego (sekcja 2); publiczne endpointy `/api/auth/*`, 401 przy logowaniu, 403 dla zasobów tylko do odczytu, 429 (sekcja 3); typ `invalid-link`, błędne odwołanie w treści jako `validation-error` (sekcja 4); wyjątek od stronicowania dla serii czasowych (sekcja 5); nowe wartości wyliczeniowe i obowiązek klienta (sekcja 6). A-02 rozstrzygnięte, nowa A-03 |
+| 0.3 | 2026-12-09 | Zgodność z wymaganiami i modelem domeny 1.0: jeden `status` podopiecznego według pierwszeństwa z W-04 (8.2); frekwencja z 28 dni, `null` przy aktywnym planie krótszym niż 7 dni (8.3); odesłanie do ADR-0004 (8.1) |

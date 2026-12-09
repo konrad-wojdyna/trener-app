@@ -1,8 +1,9 @@
 # Model domeny
 
-- **Wersja:** 0.2 (szkic)
-- **Data:** 2026-11-12
-- **Powiązane:** [wymagania](wymagania.md) (v0.3), [kontrakt API](api.md) (v0.2), [decyzje architektoniczne](adr/README.md)
+- **Wersja:** 1.0
+- **Data:** 2026-12-09
+- **Status:** Zatwierdzony
+- **Powiązane:** [wymagania](wymagania.md) (v1.0), [kontrakt API](api.md) (v0.3), [decyzje architektoniczne](adr/README.md)
 
 Dokument opisuje, jakie rzeczy istnieją w aplikacji, jak są ze sobą powiązane i jakie reguły ich dotyczą. To model pojęciowy: nie opisuje tabel ani klas, ale jest dla nich punktem wyjścia. Nazwy encji podajemy po angielsku, tak jak będą nazywać się w kodzie. Polskie pojęcia są w słowniku w wymaganiach (sekcja 4).
 
@@ -111,8 +112,10 @@ erDiagram
 | Następny trening | aktywny plan + ostatni zapisany trening w tym planie (R-09) |
 | Bieżący tydzień planu | data rozpoczęcia planu + dzisiejsza data |
 | Planowana data końca planu | data rozpoczęcia + liczba tygodni (R-17) |
-| Frekwencja | liczba treningów w okresie + liczba dni treningowych w planie |
-| Status podopiecznego (W-04) | aktywny plan, data ostatniego treningu, planowana data końca planu, dzisiejsza data |
+| Oczekiwane treningi | liczba nieusuniętych dni treningowych aktywnego planu + liczba dni okresu (sposób liczenia: słownik w wymaganiach) |
+| Wykonane z oczekiwanych (W-05) | treningi zapisane od daty rozpoczęcia aktywnego planu + oczekiwane treningi w tym okresie |
+| Frekwencja | treningi zapisane w okresie + oczekiwane treningi; okres to ostatnie 28 dni, nie wcześniej niż data rozpoczęcia aktywnego planu (słownik w wymaganiach) |
+| Status podopiecznego (W-04) | aktywny plan (data rozpoczęcia, planowana data końca), data ostatniego treningu, dzisiejsza data; jeden status według pierwszeństwa z W-04 |
 | Ostatni ciężar (podpowiedź w W-13) | ostatni trening podopiecznego z danym ćwiczeniem |
 | Aktualny rekord | największy ciężar spośród rekordów podopiecznego w danym ćwiczeniu; przy remisie liczy się najwcześniejsza data |
 
@@ -135,3 +138,4 @@ erDiagram
 |---|---|---|
 | 0.1 | 2026-11-08 | Pierwszy szkic |
 | 0.2 | 2026-11-12 | Ustalenia z kontraktu API: rozstrzygnięte M-01 (R-16) i M-02 (R-08); nowe reguły R-16 (usunięty dzień), R-17 (plan po dacie końca), R-18 (archiwizacja i usunięcie podopiecznego); zmienione R-05 (unikalność nazwy), R-07 (aktywacja i data rozpoczęcia), R-08 (1–20 ćwiczeń w każdym dniu), R-09 (kolejka w aktywnym planie, z pominięciem usuniętych dni), R-12 (identyfikator treningu z aplikacji), R-15 (data pomiaru); `Client` z osobnym imieniem i nazwiskiem; `TrainingDay` z szacowanym czasem i oznaczeniem usunięcia; `Workout` z momentem rozpoczęcia i zakończenia zamiast daty; nowe wartości wyliczane: planowana data końca planu, remis przy rekordzie. Na diagramie: dzień ma co najmniej jedną pozycję |
+| 1.0 | 2026-12-09 | Zatwierdzenie przed startem implementacji; pole „Status” w nagłówku. Wartości wyliczane zgodne z wymaganiami 1.0: nowe „Oczekiwane treningi” i „Wykonane z oczekiwanych”; frekwencja i status podopiecznego liczone z uwzględnieniem daty rozpoczęcia aktywnego planu, status według pierwszeństwa z W-04 |
