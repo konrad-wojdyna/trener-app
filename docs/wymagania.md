@@ -1,9 +1,9 @@
 # Wymagania MVP: aplikacja dla trenera personalnego
 
-- **Wersja:** 0.3 (szkic)
-- **Data:** 2026-11-12
-- **Status:** Szkic roboczy. Otwarte pytania rozstrzygnięte założeniami zespołu, bez konsultacji z klientem
-- **Powiązane:** makiety ekranów (`docs/mockups/`), [model domeny](model-domeny.md) (v0.2), [kontrakt API](api.md) (v0.2), decyzje architektoniczne (`docs/adr/`)
+- **Wersja:** 1.0
+- **Data:** 2026-12-09
+- **Status:** Zatwierdzony. Otwarte pytania rozstrzygnięte założeniami zespołu, bez konsultacji z klientem (sekcja 8)
+- **Powiązane:** makiety ekranów (`docs/mockups/`), [model domeny](model-domeny.md) (v1.0), [kontrakt API](api.md) (v0.3), decyzje architektoniczne (`docs/adr/`)
 
 ## 1. Cel produktu
 
@@ -47,7 +47,8 @@ MVP ma zastąpić kartkę i SMS-y jedną aplikacją mobilną: trener układa i p
 | **Ostatni ciężar** | Ciężar z ostatniego wykonania danego ćwiczenia przez podopiecznego. Podpowiedź przy progresji, nie rekord |
 | **Pomiar** | Wpis z wagą ciała i obwodami z określonej daty |
 | **Rekord osobisty (1RM)** | Największy ciężar podniesiony w danym ćwiczeniu na jedno powtórzenie. Wpisywany ręcznie przez podopiecznego |
-| **Frekwencja** | Odsetek oczekiwanych treningów, które zostały wykonane w danym okresie. Oczekiwana liczba treningów w tygodniu = liczba dni treningowych w planie |
+| **Oczekiwane treningi** | Liczba treningów, które podopieczny powinien wykonać w danym okresie: liczba dni treningowych aktywnego planu × liczba dni okresu / 7, zaokrąglona w dół. Dni okresu to dni kalendarzowe, łącznie z dzisiejszym. Liczy się obecna liczba dni treningowych planu |
+| **Frekwencja** | Odsetek oczekiwanych treningów, które zostały wykonane w danym okresie, najwyżej 100%. Liczona wyłącznie w obrębie aktywnego planu: okres zaczyna się nie wcześniej niż data rozpoczęcia planu. Wykonane treningi to treningi zapisane w okresie, pełne i częściowe. Dla okresu krótszego niż 7 dni frekwencji nie wyliczamy |
 
 ## 5. Wymagania funkcjonalne
 
@@ -85,11 +86,11 @@ Jako trener chcę widzieć listę swoich podopiecznych ze statusem, żeby szybko
 
 - Lista obejmuje podopiecznych z aktywnym kontem. Zaproszeni, którzy nie ustawili jeszcze hasła, są na liście oczekujących zaproszeń (W-06).
 - Lista pokazuje imię, informację o planie i status każdego podopiecznego.
-- Statusy:
-  - **W planie:** ma aktywny plan i trenuje regularnie,
-  - **Brak treningu:** ma aktywny plan, ale nie zapisał treningu od co najmniej 7 dni,
-  - **Koniec planu:** aktywny plan kończy się w ciągu 3 dni albo jego planowana data końca już minęła (plan nie wygasa sam, kończy go dopiero nowy plan),
-  - **Bez planu:** nie ma aktywnego planu.
+- Każdy podopieczny ma dokładnie jeden status. Gdy pasuje kilka, obowiązuje pierwszy z listy:
+  1. **Bez planu:** nie ma aktywnego planu,
+  2. **Koniec planu:** planowana data końca aktywnego planu przypada w ciągu najbliższych 3 dni albo już minęła (plan nie wygasa sam, kończy go dopiero nowy plan),
+  3. **Brak treningu:** od późniejszej z dwóch dat, ostatniego zapisanego treningu albo rozpoczęcia aktywnego planu, minęło co najmniej 7 dni,
+  4. **W planie:** ma aktywny plan i nie pasuje do żadnego z powyższych statusów.
 - Filtry: **Aktywni** (domyślny), **Wymaga uwagi** (statusy „Brak treningu” i „Koniec planu”), **Zarchiwizowani**. Przy filtrze widać liczbę podopiecznych.
 - Wyszukiwanie po imieniu, nazwisku lub e-mailu, bez rozróżniania wielkości liter.
 - Lista jest stronicowana po 20 pozycji i domyślnie posortowana alfabetycznie po imieniu.
@@ -98,11 +99,11 @@ Jako trener chcę widzieć listę swoich podopiecznych ze statusem, żeby szybko
 Jako trener chcę zobaczyć w jednym miejscu plan, postępy i ostatnie treningi podopiecznego, żeby przygotować się do rozmowy z nim.
 
 - Profil pokazuje: imię i nazwisko, cel, datę rozpoczęcia współpracy.
-- Sekcja **aktywnego planu**: nazwa, bieżący tydzień z liczby tygodni, liczba wykonanych treningów z oczekiwanych do dziś.
-- Kafelki: **waga** i **obwód pasa** (ostatni pomiar i zmiana od pierwszego), **frekwencja** z ostatnich 4 tygodni.
+- Sekcja **aktywnego planu**: nazwa, bieżący tydzień z liczby tygodni, liczba wykonanych treningów z oczekiwanych od rozpoczęcia planu do dziś (słownik: „Oczekiwane treningi”).
+- Kafelki: **waga** i **obwód pasa** (ostatni pomiar i zmiana od pierwszego), **frekwencja** z ostatnich 28 dni (słownik: „Frekwencja”).
 - **Ostatnie treningi:** 3 najnowsze, z datą i liczbą wykonanych ćwiczeń z zaplanowanych. Możliwość przejścia do pełnej historii.
 - **Notatka trenera:** tekst do 2000 znaków, widoczny wyłącznie dla trenera.
-- Brak pomiarów lub treningów → czytelny stan pusty zamiast zer.
+- Brak pomiarów, treningów, aktywnego planu albo plan aktywny krócej niż 7 dni (frekwencja) → czytelny stan pusty zamiast zer.
 
 #### W-06 Zaproszenie podopiecznego *(ekran 6)*
 Jako trener chcę zaprosić podopiecznego mailem, żeby sam założył sobie konto.
@@ -110,7 +111,7 @@ Jako trener chcę zaprosić podopiecznego mailem, żeby sam założył sobie kon
 - Formularz: imię (wymagane), nazwisko (wymagane), e-mail (wymagany), cel (opcjonalny: redukcja, masa, siła, zdrowie/sprawność).
 - Po wysłaniu podopieczny dostaje e-mail z linkiem do ustawienia hasła.
 - Link jest jednorazowy i ważny 7 dni.
-- Lista **oczekujących zaproszeń** pokazuje datę wysłania i czas do wygaśnięcia.
+- Lista **oczekujących zaproszeń** pokazuje datę wysłania i czas do wygaśnięcia. Wygasłe zaproszenia zostają na liście, oznaczone jako wygasłe, dopóki trener nie wyśle zaproszenia ponownie albo nie usunie podopiecznego (W-07).
 - **Wyślij ponownie** generuje nowy link, a poprzedni przestaje działać.
 - E-mail należący już do podopiecznego (aktywnego, zarchiwizowanego lub zaproszonego) albo do konta trenera → błąd z czytelnym komunikatem.
 - Po ustawieniu hasła konto podopiecznego jest aktywne, a zaproszenie znika z listy oczekujących. Dzień aktywacji konta jest datą rozpoczęcia współpracy.
@@ -173,7 +174,7 @@ Jako podopieczny chcę po otwarciu aplikacji zobaczyć, jaki trening mam zrobić
 - Następny trening można zacząć w dowolny dzień, także poza sugerowanymi dniami tygodnia.
 - Jeśli podopieczny wykonał już dziś trening, ekran to pokazuje, a następny trening z kolejki pozostaje dostępny.
 - Jeśli podopieczny nie ma aktywnego planu: informacja, że trener jeszcze go nie przypisał.
-- Przypomnienie o pomiarze, jeśli ostatni jest starszy niż 7 dni.
+- Przypomnienie o pomiarze, jeśli ostatni pomiar jest starszy niż 7 dni albo podopieczny nie ma jeszcze żadnego pomiaru.
 
 #### W-13 Zapisywanie treningu *(ekran 8)*
 Jako podopieczny chcę zapisywać wykonane serie w trakcie treningu, żeby trener widział moje wyniki.
@@ -273,3 +274,4 @@ Jako podopieczny chcę zobaczyć wykres wagi i swoje rekordy, żeby widzieć, ż
 | 0.1 | 2026-11-02 | Pierwszy szkic |
 | 0.2 | 2026-11-07 | Rozstrzygnięte P-04 i P-05: kolejka dni treningowych z sugerowanymi dniami tygodnia (W-10, W-12, W-13, słownik), rekord osobisty jako ręcznie wpisywane 1RM (W-15, reguły dostępu). Pozostałe pytania oznaczone jako założenia |
 | 0.3 | 2026-11-12 | Doprecyzowania z kontraktu API: lista podopiecznych tylko z aktywnym kontem i „Koniec planu” także po planowanej dacie końca (W-04); imię i nazwisko jako dwa pola, zajęty e-mail (W-06); warunki archiwizacji i trwałego usunięcia (W-07); unikalność nazwy ćwiczenia wśród wszystkich widocznych (W-09); szacowany czas dnia, 1–20 ćwiczeń w dniu, aktywacja planu przy zapisie (W-10, W-12); ochrona przed utratą i podwójnym zapisem treningu (W-13); data pomiaru nie z przyszłości (W-14); reguły dostępu podopiecznego do planów, treningów i ćwiczeń (sekcja 6) |
+| 1.0 | 2026-12-09 | Zatwierdzenie przed startem implementacji. Jeden status podopiecznego z pierwszeństwem, sprawdzalna definicja „W planie”, 7 dni „Brak treningu” liczone także od rozpoczęcia aktywnego planu (W-04); nowe pojęcie „Oczekiwane treningi” i sposób liczenia frekwencji w obrębie aktywnego planu (słownik, W-05); przypomnienie o pierwszym pomiarze (W-12); wygasłe zaproszenia na liście oczekujących (W-06) |
