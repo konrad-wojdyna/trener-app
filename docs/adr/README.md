@@ -11,6 +11,7 @@ Rejestr istotnych decyzji architektonicznych projektu. Format i zasady: [ADR-000
 | 0003 | [Uwierzytelnianie klienta mobilnego](0003-uwierzytelnianie-klienta-mobilnego.md) | Zaakceptowana |
 | 0004 | [Refresh tokeny: czas życia, rotacja i unieważnianie](0004-refresh-tokeny.md) | Zaakceptowana |
 | 0005 | [Strategia gałęzi i ciągła integracja (CI)](0005-strategia-galezi-i-ci.md) | Zaakceptowana |
+| 0006 | [Struktura kodu i granice modułów](0006-struktura-kodu-i-granice-modulow.md) | Zaakceptowana |
 
 ## Konwencje
 
