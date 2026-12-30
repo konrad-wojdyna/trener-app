@@ -10,6 +10,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,6 +33,9 @@ class TrainerAccountStartupTests {
     @Autowired
     ApplicationRunner trainerAccountInitializer;
 
+    @Autowired
+    JdbcTemplate jdbc;
+
     @Test
     void createsTrainerOnFirstStartWithNormalizedEmailAndHashedPassword() {
         Account trainer = accounts.findByEmail("trainer@example.com").orElseThrow();
@@ -53,9 +57,17 @@ class TrainerAccountStartupTests {
 
     @Test
     void databaseRejectsSameEmailInDifferentLetterCase() {
-        // Account.create normalizes the e-mail; the unique index on lower(email) is the last line of defense (R-01)
+        // Account.create normalizes the e-mail, so this is the same address as the trainer's (R-01)
         assertThatThrownBy(() -> accounts.saveAndFlush(
                 Account.create("TRAINER@example.com", "irrelevant-hash", Role.CLIENT)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void databaseRejectsEmailNotInLowerCaseEvenWhenCodeIsBypassed() {
+        // Plain SQL skips Account.create; the CHECK in the migration is the last line of defense
+        assertThatThrownBy(() -> jdbc.update(
+                "INSERT INTO accounts (email, password_hash, role) VALUES ('Ala@example.com', 'x', 'CLIENT')"))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 }
