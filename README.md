@@ -15,5 +15,7 @@ Backend aplikacji mobilnej dla trenera personalnego i jego podopiecznych: plany 
 
 Wymagania: Java 25, Docker (np. Docker Desktop).
 
+Przed pierwszym uruchomieniem skopiuj `.env.example` do `.env` i wpisz e-mail oraz hasło trenera. Konto trenera powstaje przy pierwszym starcie aplikacji. Plik `.env` nie trafia do gita.
+
 - **Aplikacja:** uruchom `TrenerApplication` w IDE albo `./mvnw spring-boot:run`. Spring Boot sam uruchomi PostgreSQL z `compose.yaml` (port 5433, dostępny tylko z tego komputera).
 - **Testy:** `./mvnw verify`. Testy uruchamiają własny PostgreSQL przez Testcontainers.
